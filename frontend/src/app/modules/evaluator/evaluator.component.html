@@ -1,0 +1,159 @@
+<!-- src/app/modules/evaluator/evaluator.component.html -->
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Rule Evaluator</h1>
+      <p class="page-sub">Test your rules with live inputs</p>
+    </div>
+  </div>
+
+  <div class="evaluator-layout">
+    <!-- Input Panel -->
+    <div class="panel input-panel">
+      <div class="panel-header">
+        <span class="panel-title">Input</span>
+        <button class="clear-btn" (click)="clearAll()">Clear</button>
+      </div>
+
+      <div class="form-field">
+        <label>Rule Group * <span class="required-mark">(Select by ID for multi-user safety)</span></label>
+        <select [(ngModel)]="selectedGroupId" (change)="selectGroup(selectedGroupId)" class="input select">
+          <option value="">— Select a group —</option>
+          <option *ngFor="let g of groups" [value]="g.id">{{ g.name }}</option>
+        </select>
+        
+        <!-- Display selected group ID with copy button -->
+        <div class="group-id-info" *ngIf="selectedGroupId">
+          <div class="group-info-item">
+            <label class="small-label">Group ID:</label>
+            <div class="group-id-display">
+              <code>{{ selectedGroupId }}</code>
+              <button class="copy-btn" title="Copy Group ID to clipboard" (click)="copyToClipboard()">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M5 3h10a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/>
+                  <path d="M15 7H9a2 2 0 00-2 2v4"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-field" style="margin-top: 16px;">
+        <div class="facts-header">
+          <label>Input Facts</label>
+          <button class="btn-add-condition" (click)="addFact()">
+            <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            Add Field
+          </button>
+        </div>
+        <div class="facts-list">
+          <div class="fact-row" *ngFor="let f of facts; let i=index; trackBy: trackByIndex">
+            <input [(ngModel)]="f.key" name="factKey{{i}}" [ngModelOptions]="{standalone: true}" type="text" placeholder="key" class="input small"/>
+            <span class="eq-sign">=</span>
+            <input [(ngModel)]="f.value" name="factValue{{i}}" [ngModelOptions]="{standalone: true}" type="text" placeholder="value" class="input flex1"/>
+            <button class="icon-btn danger" (click)="removeFact(i)">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+          <p class="hint" *ngIf="facts.length === 0">Add input facts to evaluate against rules.</p>
+        </div>
+      </div>
+
+      <div class="eval-actions">
+        <button class="btn-secondary" (click)="evaluate(true)" [disabled]="!selectedGroupId || loading">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z M2 10s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6z" stroke="currentColor" stroke-width="1.5"/></svg>
+          Dry Run
+        </button>
+        <button class="btn-primary" (click)="evaluate(false)" [disabled]="!selectedGroupId || loading">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M6 4l12 6-12 6V4z" fill="currentColor"/></svg>
+          {{ loading ? 'Evaluating...' : 'Evaluate' }}
+        </button>
+      </div>
+
+      <!-- Sample snippets
+      <div class="samples" *ngIf="groups.length > 0">
+        <div class="samples-title">Quick samples</div>
+        <div class="sample-chips">
+          <button class="sample-chip" (click)="loadSample('premium')">Premium user</button>
+          <button class="sample-chip" (click)="loadSample('basic')">Basic user</button>
+          <button class="sample-chip" (click)="loadSample('senior')">Senior user</button>
+        </div>
+      </div> -->
+    </div>
+
+    <!-- Result Panel -->
+    <div class="panel result-panel">
+      <div class="panel-header">
+        <span class="panel-title">Result</span>
+        <span class="eval-time" *ngIf="result">{{ result.evaluationTimeMs }}ms</span>
+      </div>
+
+      <!-- No result yet -->
+      <div class="result-empty" *ngIf="!result && !loading">
+        <svg viewBox="0 0 48 48" fill="none">
+          <circle cx="24" cy="24" r="20" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+          <path d="M16 24l6 6 10-12" stroke="rgba(255,255,255,0.2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p>Run an evaluation to see results here</p>
+      </div>
+
+      <!-- Loading -->
+      <div class="result-loading" *ngIf="loading">
+        <div class="spinner-large"></div>
+        <p>Evaluating rules...</p>
+      </div>
+
+      <!-- Result -->
+      <div *ngIf="result && !loading">
+        <!-- Match banner -->
+        <div class="match-banner" [class.matched]="result.matched" [class.no-match]="!result.matched">
+          <svg viewBox="0 0 20 20" fill="none" *ngIf="result.matched">
+            <path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" fill="currentColor"/>
+          </svg>
+          <svg viewBox="0 0 20 20" fill="none" *ngIf="!result.matched">
+            <path d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" fill="currentColor"/>
+          </svg>
+          <div>
+            <strong>{{ result.matched ? 'Rule Matched' : 'No Match' }}</strong>
+            <span *ngIf="result.matched">{{ result.matchedRuleName }}</span>
+          </div>
+        </div>
+
+        <!-- Output JSON -->
+        <div class="result-section" *ngIf="result.matched && result.result">
+          <div class="result-section-title">Output JSON</div>
+          <div class="json-view">
+            <div class="json-line" *ngFor="let entry of resultEntries">
+              <span class="json-key">"{{ entry.key }}"</span>
+              <span class="json-colon">: </span>
+              <span class="json-val" [class]="valueClass(entry.value)">{{ formatValue(entry.value) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Trace -->
+        <div class="result-section">
+          <div class="result-section-title">Evaluation Trace</div>
+          <div class="trace-list">
+            <div class="trace-item" *ngFor="let t of result.trace" [class.trace-match]="t.matched" [class.trace-miss]="!t.matched">
+              <div class="trace-icon">
+                <svg viewBox="0 0 14 14" fill="none" *ngIf="t.matched">
+                  <path d="M2 7l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                <svg viewBox="0 0 14 14" fill="none" *ngIf="!t.matched">
+                  <path d="M3 3l8 8M11 3L3 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="trace-info">
+                <span class="trace-name">{{ t.ruleName }}</span>
+                <span class="trace-reason">{{ t.reason }}</span>
+              </div>
+              <span class="trace-priority">P{{ t.priority }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

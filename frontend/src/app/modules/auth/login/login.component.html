@@ -1,0 +1,104 @@
+<!-- src/app/modules/auth/login/login.component.html -->
+<div class="login-wrapper">
+  <div class="login-bg">
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+  </div>
+
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="brand-icon">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+          <rect width="36" height="36" rx="10" fill="url(#grad)"/>
+          <path d="M10 18l4 4 8-8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M10 11h6M10 25h10M20 11h6" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+          <defs>
+            <linearGradient id="grad" x1="0" y1="0" x2="36" y2="36">
+              <stop offset="0%" stop-color="#6366f1"/>
+              <stop offset="100%" stop-color="#8b5cf6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-name">RuleCraft</h1>
+        <p class="brand-sub">Professional Rule Engine Platform</p>
+      </div>
+    </div>
+
+    <h2 class="login-title">{{ registerMode ? 'Create account' : 'Welcome back' }}</h2>
+    <p class="login-subtitle">
+      {{ registerMode ? 'Register to start with a sample rule group.' : 'Sign in to manage your rule configurations' }}
+    </p>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+      <div class="field-group">
+        <label class="field-label">Username</label>
+        <div class="field-input-wrap" [class.error]="isInvalid('username')">
+          <svg class="field-icon" viewBox="0 0 20 20" fill="none">
+            <path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" fill="currentColor"/>
+          </svg>
+          <input formControlName="username" type="text"
+                 placeholder="Enter your username" class="field-input" autocomplete="username"/>
+        </div>
+        <span class="field-error" *ngIf="isInvalid('username')">Username is required</span>
+      </div>
+
+      <div *ngIf="registerMode" class="field-group">
+        <label class="field-label">Email</label>
+        <div class="field-input-wrap" [class.error]="isInvalid('email')">
+          <svg class="field-icon" viewBox="0 0 20 20" fill="none">
+            <path d="M2 5a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V5z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            <path d="M3 5.5l7 4.5 7-4.5" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          </svg>
+          <input formControlName="email" type="email"
+                 placeholder="Enter your email" class="field-input" autocomplete="email"/>
+        </div>
+        <span class="field-error" *ngIf="isInvalid('email')">Valid email is required</span>
+      </div>
+
+      <div *ngIf="registerMode" class="field-group">
+        <label class="field-label">Full Name</label>
+        <div class="field-input-wrap">
+          <svg class="field-icon" viewBox="0 0 20 20" fill="none">
+            <path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" fill="currentColor"/>
+          </svg>
+          <input formControlName="fullName" type="text"
+                 placeholder="Enter your full name" class="field-input" autocomplete="name"/>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Password</label>
+        <div class="field-input-wrap" [class.error]="isInvalid('password')">
+          <svg class="field-icon" viewBox="0 0 20 20" fill="none">
+            <path d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" fill="currentColor"/>
+          </svg>
+          <input formControlName="password" [type]="showPass ? 'text' : 'password'"
+                 placeholder="Enter your password" class="field-input" autocomplete="current-password"/>
+          <button type="button" class="pass-toggle" (click)="showPass = !showPass">
+            <svg viewBox="0 0 20 20" fill="none">
+              <path *ngIf="!showPass" d="M10 12a2 2 0 100-4 2 2 0 000 4z M2 10s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6z" fill="currentColor"/>
+              <path *ngIf="showPass" d="M3 3l14 14M10 12a2 2 0 01-2-2m5.657-5.657A9.969 9.969 0 0118 10s-3 6-8 6a9.95 9.95 0 01-4.243-.947" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+          </button>
+        </div>
+        <span class="field-error" *ngIf="isInvalid('password')">Password is required</span>
+      </div>
+
+      <button type="submit" class="btn-login" [disabled]="loading">
+        <span *ngIf="!loading">{{ registerMode ? 'Register' : 'Sign In' }}</span>
+        <span *ngIf="loading" class="loader-wrap">
+          <span class="spinner"></span>
+          {{ registerMode ? 'Creating...' : 'Signing in...' }}
+        </span>
+      </button>
+    </form>
+
+    <button type="button" class="btn-link" (click)="toggleMode()">
+      {{ registerMode ? 'Already have an account? Sign in' : 'New user? Create an account' }}
+    </button>
+
+    <!-- <p class="login-hint">Default: <code>admin</code> / <code>admin123</code></p> -->
+  </div>
+</div>

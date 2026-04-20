@@ -1,0 +1,74 @@
+<!-- src/app/modules/dashboard/dashboard.component.html -->
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Dashboard</h1>
+      <p class="page-sub">Overview of your rule engine</p>
+    </div>
+    <button class="btn-primary" routerLink="/groups">
+      <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      New Group
+    </button>
+  </div>
+
+  <div class="stats-grid" *ngIf="stats">
+    <div class="stat-card">
+      <div class="stat-icon purple"><svg viewBox="0 0 20 20" fill="none"><path d="M2 5a2 2 0 012-2h3l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V5z" fill="currentColor"/></svg></div>
+      <div class="stat-info">
+        <span class="stat-value">{{ stats.totalGroups }}</span>
+        <span class="stat-label">Rule Groups</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon blue"><svg viewBox="0 0 20 20" fill="none"><path d="M9 2H5a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7l-5-5z" stroke="currentColor" stroke-width="1.5"/><path d="M13 2v5h5" stroke="currentColor" stroke-width="1.5"/></svg></div>
+      <div class="stat-info">
+        <span class="stat-value">{{ stats.totalRules }}</span>
+        <span class="stat-label">Total Rules</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green"><svg viewBox="0 0 20 20" fill="none"><path d="M9 12l2 2 4-4m5 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+      <div class="stat-info">
+        <span class="stat-value">{{ stats.activeRules }}</span>
+        <span class="stat-label">Active Rules</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon amber"><svg viewBox="0 0 20 20" fill="none"><path d="M13 10H3m0 0l4-4m-4 4l4 4M17 10v5a2 2 0 01-2 2H5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+      <div class="stat-info">
+        <span class="stat-value">{{ stats.totalEvaluations }}</span>
+        <span class="stat-label">Evaluations</span>
+      </div>
+    </div>
+    <div class="stat-card wide">
+      <div class="stat-icon teal"><svg viewBox="0 0 20 20" fill="none"><path d="M9 19V6l-4 4m4-4l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+      <div class="stat-info">
+        <span class="stat-value">{{ stats.matchRate }}%</span>
+        <span class="stat-label">Match Rate ({{ stats.matchedEvaluations }} / {{ stats.totalEvaluations }})</span>
+      </div>
+      <div class="match-bar">
+        <div class="match-fill" [style.width.%]="stats.matchRate"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="skeleton-grid" *ngIf="loading">
+    <div class="skeleton" *ngFor="let i of [1,2,3,4,5]"></div>
+  </div>
+
+  <div class="section-title">Recent Activity</div>
+  <div class="activity-list" *ngIf="stats?.recentActivity?.length">
+    <div class="activity-item" *ngFor="let a of stats!.recentActivity">
+      <div class="activity-badge" [class]="actionClass(a.action)">{{ a.action }}</div>
+      <div class="activity-detail">
+        <span class="activity-entity">{{ a.entity | titlecase }}</span>
+        <span class="activity-by">by {{ a.changedBy }}</span>
+      </div>
+      <span class="activity-time">{{ a.changedAt | date:'MMM d, h:mm a' }}</span>
+    </div>
+  </div>
+  <div class="empty-state" *ngIf="!loading && !stats?.recentActivity?.length">
+    <p>No activity yet. Create your first rule group to get started.</p>
+    <button class="btn-primary" routerLink="/groups">Get Started</button>
+  </div>
+</div>

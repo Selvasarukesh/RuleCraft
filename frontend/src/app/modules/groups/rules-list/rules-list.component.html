@@ -1,0 +1,248 @@
+<!-- src/app/modules/groups/rules-list/rules-list.component.html -->
+<div class="page">
+  <div class="page-header">
+    <div class="breadcrumb">
+      <a routerLink="/groups" class="breadcrumb-link">Groups</a>
+      <svg viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span>{{ group?.name }}</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-secondary" (click)="openEvaluator()">
+        <svg viewBox="0 0 20 20" fill="none"><path d="M10 2L2 7l8 5 8-5-8-5zM2 13l8 5 8-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Test Rules
+      </button>
+      <button class="btn-primary" (click)="openRuleDialog()">
+        <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        New Rule
+      </button>
+    </div>
+  </div>
+
+  <div class="group-info" *ngIf="group">
+    <div class="group-info-name">
+      <svg viewBox="0 0 20 20" fill="none"><path d="M2 5a2 2 0 012-2h3l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V5z" fill="currentColor"/></svg>
+      {{ group.name }}
+    </div>
+    <span class="tag" [class.active]="group.enabled" [class.inactive]="!group.enabled">
+      {{ group.enabled ? 'Active' : 'Inactive' }}
+    </span>
+    <span class="group-info-project" *ngIf="group.projectName">{{ group.projectName }}</span>
+    <span class="group-info-count">{{ rules.length }} rules · {{ activeCount }} active</span>
+  </div>
+
+  <!-- Rules table -->
+  <div class="rules-table" *ngIf="!loading">
+    <div class="table-header">
+      <span class="col-priority">Priority</span>
+      <span class="col-name">Rule Name</span>
+      <span class="col-conditions">Conditions</span>
+      <span class="col-output">Output Keys</span>
+      <span class="col-status">Status</span>
+      <span class="col-actions">Actions</span>
+    </div>
+
+    <div class="table-body">
+      <div class="rule-row" *ngFor="let r of rules" [class.disabled]="!r.enabled">
+        <div class="col-priority">
+          <span class="priority-badge">{{ r.priority }}</span>
+        </div>
+        <div class="col-name">
+          <span class="rule-name">{{ r.name }}</span>
+          <span class="rule-desc" *ngIf="r.description">{{ r.description }}</span>
+        </div>
+        <div class="col-conditions">
+          <span class="conditions-summary">{{ conditionSummary(r) }}</span>
+        </div>
+        <div class="col-output">
+          <span class="output-key" *ngFor="let k of outputKeys(r) | slice:0:3">{{ k }}</span>
+          <span class="output-more" *ngIf="outputKeys(r).length > 3">+{{ outputKeys(r).length - 3 }}</span>
+        </div>
+        <div class="col-status">
+          <label class="toggle">
+            <input type="checkbox" [checked]="r.enabled" (change)="toggleRule(r)"/>
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+        <div class="col-actions">
+          <button class="icon-btn" (click)="editRule(r)" title="Edit">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M13.586 3.586a2 2 0 112.828 2.828l-8 8A2 2 0 017 15H5v-2a2 2 0 01.586-1.414l8-8z" fill="currentColor"/></svg>
+          </button>
+          <button class="icon-btn danger" (click)="deleteRule(r)" title="Delete">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M9 2h2a1 1 0 011 1H7a1 1 0 011-1zm-5 3h12l-1 12H5L4 5zm3 3v6m4-6v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="empty-state" *ngIf="rules.length === 0">
+      <p>No rules yet. Add your first rule to this group.</p>
+      <button class="btn-primary" (click)="openRuleDialog()">Add First Rule</button>
+    </div>
+  </div>
+
+  <div class="table-skeleton" *ngIf="loading">
+    <div class="skeleton-row" *ngFor="let i of [1,2,3]"></div>
+  </div>
+</div>
+
+<!-- Rule Builder Dialog -->
+<div class="dialog-overlay" *ngIf="showRuleDialog" (click)="closeRuleDialog()">
+  <div class="dialog wide" (click)="$event.stopPropagation()">
+    <div class="dialog-header">
+      <h3>{{ editingRule ? 'Edit Rule' : 'New Rule' }}</h3>
+      <button class="icon-btn" (click)="closeRuleDialog()">
+        <svg viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="dialog-body">
+      <form [formGroup]="ruleForm" class="rule-form">
+        <!-- Basic Info -->
+        <div class="form-row">
+          <div class="form-field flex2">
+            <label>Rule Name *</label>
+            <input formControlName="name" placeholder="e.g. Premium India Discount" class="input"/>
+            <span class="err" *ngIf="rf['name'].touched && rf['name'].invalid">Required</span>
+          </div>
+          <div class="form-field">
+            <label>Priority</label>
+            <input formControlName="priority" type="number" placeholder="0" class="input"/>
+          </div>
+          <div class="form-field">
+            <label>Fire Mode</label>
+            <select formControlName="fireMode" class="input select">
+              <option value="FIRST_MATCH">First Match</option>
+              <option value="ALL_MATCH">All Match</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Description</label>
+          <input formControlName="description" placeholder="Optional description" class="input"/>
+        </div>
+
+        <!-- Conditions -->
+        <div class="section-block">
+          <div class="section-block-header">
+            <span class="section-block-title">Conditions (IF)</span>
+            <div class="section-actions">
+              <button type="button" class="btn-add-condition" (click)="addCondition()">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                Add Condition
+              </button>
+              <button type="button" class="btn-add-condition" (click)="addGroup()">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                Add Group
+              </button>
+            </div>
+          </div>
+
+          <div class="conditions-list" formArrayName="conditions">
+            <ng-container *ngFor="let c of conditionsArray.controls; let i=index">
+              <ng-container *ngTemplateOutlet="conditionTemplate; context: { control: c, parentArray: conditionsArray, index: i, level: 0 }"></ng-container>
+            </ng-container>
+          </div>
+
+          <div class="condition-logic condition-logic-bottom" *ngIf="conditionsArray.length > 1" [formGroup]="ruleForm">
+            <label class="radio-label">
+              <input type="radio" formControlName="conditionLogic" value="AND"/> AND (all must match)
+            </label>
+            <label class="radio-label">
+              <input type="radio" formControlName="conditionLogic" value="OR"/> OR (any must match)
+            </label>
+          </div>
+
+          <ng-template #conditionTemplate let-control="control" let-parentArray="parentArray" let-index="index" let-level="level">
+            <div [formGroup]="control" class="condition-row" *ngIf="isLeaf(control)" [ngClass]="{ 'nested-row': level > 0 }">
+              <select formControlName="fieldType" class="input select small">
+                <option *ngFor="let t of fieldTypes" [value]="t">{{ t }}</option>
+              </select>
+              <input formControlName="fieldName" placeholder="Field name" class="input small"/>
+              <select formControlName="operator" class="input select medium">
+                <option *ngFor="let op of operators" [value]="op.value">{{ op.label }}</option>
+              </select>
+              <input formControlName="fieldValue" placeholder="Value" class="input small"
+                [disabled]="isNullOp(control.get('operator')?.value)"/>
+              <button type="button" class="icon-btn danger" (click)="removeCondition(index, parentArray)">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+
+            <div [formGroup]="control" class="condition-group" *ngIf="!isLeaf(control)" [ngClass]="{ 'nested-group': level > 0 }">
+              <div class="group-header">
+                <div class="group-info">
+                  <span class="group-title">Group</span>
+                  <div class="condition-logic group-logic" *ngIf="getChildrenArray(control).length > 1">
+                    <label class="radio-label">
+                      <input type="radio" formControlName="conditionType" value="AND"/> AND
+                    </label>
+                    <label class="radio-label">
+                      <input type="radio" formControlName="conditionType" value="OR"/> OR
+                    </label>
+                  </div>
+                </div>
+                <button type="button" class="icon-btn danger" (click)="removeCondition(index, parentArray)">
+                  <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+
+              <div class="group-children" formArrayName="children">
+                <ng-container *ngFor="let child of getChildrenArray(control).controls; let j=index">
+                  <ng-container *ngTemplateOutlet="conditionTemplate; context: { control: child, parentArray: getChildrenArray(control), index: j, level: level + 1 }"></ng-container>
+                </ng-container>
+                <p class="hint" *ngIf="getChildrenArray(control).length === 0">No children yet. Add conditions to this group.</p>
+              </div>
+
+              <div class="group-actions">
+                <button type="button" class="btn-add-condition" (click)="addCondition(getChildrenArray(control))">
+                  <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                  Add Condition
+                </button>
+                <button type="button" class="btn-add-condition" (click)="addGroup(getChildrenArray(control))">
+                  <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                  Add Group
+                </button>
+              </div>
+            </div>
+          </ng-template>
+
+          <p class="hint" *ngIf="conditionsArray.length === 0">No conditions — rule will always fire.</p>
+        </div>
+
+        <!-- Output Template -->
+        <div class="section-block">
+          <div class="section-block-header">
+            <span class="section-block-title">Output JSON (THEN)</span>
+            <button type="button" class="btn-add-condition" (click)="addOutputField()">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Add Field
+            </button>
+          </div>
+          <div class="output-fields" formArrayName="outputFields">
+            <div class="output-row" *ngFor="let f of outputFieldsArray.controls; let i=index" [formGroupName]="i">
+              <input formControlName="key" placeholder="key" class="input small"/>
+              <span class="output-sep">:</span>
+              <input formControlName="value" placeholder="value or {{variable}}" class="input flex1"/>
+              <select formControlName="valueType" class="input select small">
+                <option value="string">String</option>
+                <option value="number">Number</option>
+                <option value="boolean">Boolean</option>
+              </select>
+              <button type="button" class="icon-btn danger" (click)="removeOutputField(i)">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+          <p class="hint">Use <code>{{'{{'}}fieldName{{'}}'}}</code> to insert input values. Built-ins: <code>{{'{{'}}TODAY{{'}}'}}</code>, <code>{{'{{'}}NOW{{'}}'}}</code></p>
+        </div>
+      </form>
+    </div>
+
+    <div class="dialog-footer-bar">
+      <button class="btn-secondary" (click)="closeRuleDialog()">Cancel</button>
+      <button class="btn-primary" (click)="saveRule()" [disabled]="saving">
+        {{ saving ? 'Saving...' : (editingRule ? 'Update Rule' : 'Create Rule') }}
+      </button>
+    </div>
+  </div>
+</div>
